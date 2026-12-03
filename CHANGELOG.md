@@ -10,6 +10,20 @@ Versions up to v0.11.0 were written afterwards from the tags, the commits and th
 
 _Nothing yet._
 
+## [v0.22.1] - 2026-12-03
+
+### Fixed
+
+- `deploy()` deletes `node_modules` itself, retrying for a few seconds, before `npm ci`. A Finder
+  window showing the project writes `.DS_Store` files into it while it is being deleted, which made
+  `npm ci` stop with `ENOTEMPTY` and left `node_modules` half deleted (the next deploy then failed
+  with "Cannot find package 'firebase-app-kit'"). If it still cannot be deleted, the deploy stops
+  and says to close the Finder window.
+
+### Upgrade
+
+- Nothing is required.
+
 ## [v0.22.0] - 2026-11-21
 
 ### Changed
@@ -421,6 +435,7 @@ _Nothing yet._
 
 - Never tagged: commit [93c55b4](https://github.com/luiz1919/firebase-app-kit/commit/93c55b4).
 
+[v0.22.1]: https://github.com/luiz1919/firebase-app-kit/compare/v0.22.0...v0.22.1
 [v0.22.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.21.0...v0.22.0
 [v0.21.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.20.0...v0.21.0
 [v0.20.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.19.0...v0.20.0

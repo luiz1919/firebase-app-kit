@@ -113,6 +113,14 @@ export declare function buildFirebaseConfigs(root: string): Promise<{
     prod: FirebaseWebConfig;
     dev: FirebaseWebConfig;
 }>;
+/**
+ * Deletes the app's node_modules before `npm ci` installs it again, retrying for a few seconds.
+ * macOS Finder writes `.DS_Store` files into the folders a window shows, also while they are being
+ * deleted: npm's own removal then stops with ENOTEMPTY and leaves node_modules half deleted (the
+ * next deploy cannot even load the kit). Removing it here, with retries, outlasts those writes.
+ * Returns the reason it could not be deleted, or null.
+ */
+export declare function removeNodeModules(root: string): string | null;
 /** Reason not to publish with this config, or null if it is correct. */
 export declare function firebaseConfigProblem(config: FirebaseWebConfig, projectId: string): string | null;
 /**
@@ -138,7 +146,7 @@ export declare function publishSteps({ projectId, devProjectId, publishFirestore
  * Releases and publishes the app to Firebase Hosting. Stops at the first step that fails:
  * 1. Checks the Firebase CLI and git (release branch, nothing uncommitted, up to date with the remote),
  *    asks for the change type (unless --check or a type is given) and checks the new tag is free.
- * 2. npm ci, checks that the compiled Firebase config belongs to the project, lint and tests (if there is a test script).
+ * 2. Deletes node_modules (see removeNodeModules), npm ci, checks that the compiled Firebase config belongs to the project, lint and tests (if there is a test script).
  * 3. Locally, before building (so "Acerca de" (About) shows the published version and commit): with the
  *    `changelog` option, adds the version to the changelog and commits it; then creates the release commit
  *    (version in package.json and package-lock.json) and the vX.Y.Z tag.

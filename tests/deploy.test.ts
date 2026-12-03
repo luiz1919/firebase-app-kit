@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 import {
-  addChangelogVersion, buildFirebaseConfig, buildFirebaseConfigs, devFirebaseConfigProblem, firebaseConfigProblem, githubRepoUrl, incrementVersion, isSemver, parseDeployArgs, publishSteps, releaseNotes,
+  addChangelogVersion, buildFirebaseConfig, buildFirebaseConfigs, devFirebaseConfigProblem, firebaseConfigProblem, githubRepoUrl, incrementVersion, isSemver, parseDeployArgs, publishSteps, releaseNotes, removeNodeModules,
   unreleasedNotes, writeVersion,
 } from '../src/deploy.ts'
 
@@ -207,4 +207,20 @@ test('addChangelogVersion works without Unreleased, without links, with no notes
       '[v1.1.0]: https://github.com/ana/app/releases/tag/v1.1.0\n',
   )
   assert.equal(addChangelogVersion('# Changelog\n', { ...release, repoUrl: null }), '# Changelog\n\n## v1.1.0 - 2026-11-06\n\n- Add tasks\n- Fix the report\n')
+})
+
+test('removeNodeModules deletes node_modules with the .DS_Store files Finder leaves in it, and is fine without one', () => {
+  const app = mkdtempSync(join(tmpdir(), 'firebase-app-kit-node-modules-'))
+  try {
+    const nested = join(app, 'node_modules', 'lucide-react', 'dist')
+    mkdirSync(nested, { recursive: true })
+    for (const file of [join(nested, 'index.js'), join(nested, '.DS_Store'), join(app, 'node_modules', '.DS_Store')]) writeFileSync(file, 'x')
+    writeFileSync(join(app, 'package.json'), '{}')
+    assert.equal(removeNodeModules(app), null)
+    assert.equal(existsSync(join(app, 'node_modules')), false)
+    assert.equal(existsSync(join(app, 'package.json')), true)
+    assert.equal(removeNodeModules(app), null)
+  } finally {
+    rmSync(app, { recursive: true, force: true })
+  }
 })
