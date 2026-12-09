@@ -27,11 +27,21 @@ export interface AiImage {
     /** Base64, without the "data:...;base64," prefix. */
     data: string;
 }
+/** A PDF for the question (a digital receipt or invoice, for example), read by the model as it is. */
+export interface AiDocument {
+    mediaType: 'application/pdf';
+    /** Base64, without the "data:...;base64," prefix. */
+    data: string;
+    /** File name, for the providers that ask for one (OpenAI); "documento.pdf" when not given. */
+    name?: string;
+}
 export type JsonSchema = Record<string, unknown>;
 export interface AskInput {
     system: string;
     question: string;
     images?: AiImage[];
+    /** PDFs, sent before the images. Every current Claude, Gemini and vision-capable OpenAI model reads them. */
+    documents?: AiDocument[];
     /**
      * Ask for one JSON object. Claude gets the schema as a structured output; Gemini and OpenAI only
      * get their JSON mode, so the app must also describe the shape (and say "JSON") in its prompt.

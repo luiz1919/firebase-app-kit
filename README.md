@@ -358,6 +358,11 @@ if (ai) {
 ```
 
 - `images`: `[{ mediaType: 'image/jpeg', data: base64 }]` (no `data:` prefix), sent before the question.
+- `documents`: PDFs, `[{ mediaType: 'application/pdf', data: base64, name? }]`, sent before the
+  images and read by the model as they are (text and pages): Claude gets a `document` block,
+  Gemini an `inline_data` part, OpenAI a `file` part (named `name`, or `documento.pdf`). Every
+  current Claude and Gemini model reads them; on OpenAI, a vision-capable model. Keep them small:
+  the whole request travels in one call (Gemini accepts up to 20 MB of inline data).
 - `schema` (a JSON Schema object) asks for one JSON object. **Claude** gets it as a structured
   output (`output_config.format`, so objects need `additionalProperties: false` and `required`).
   **Gemini** and **OpenAI** only get their JSON mode (`responseMimeType: application/json`,

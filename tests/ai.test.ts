@@ -8,6 +8,7 @@ import { buildAskRequest, buildModelsRequest, httpError, readAskResponse, readMo
 import type { AskInput, AskOptions } from '../src/ai/index.ts'
 
 const image = { mediaType: 'image/jpeg' as const, data: 'AAAA' }
+const pdf = { mediaType: 'application/pdf' as const, data: 'JVBE', name: 'ticket.pdf' }
 const schema = { type: 'object', properties: { word: { type: 'string' } }, required: ['word'], additionalProperties: false }
 const input: AskInput = { system: 'Responde en español.', question: '¿Qué pone?' }
 
@@ -77,6 +78,30 @@ test('Gemini requests put images first and use JSON mode without a schema field'
   assert.deepEqual(body.generationConfig, { responseMimeType: 'application/json', maxOutputTokens: 500 })
   assert.deepEqual(body.systemInstruction, { parts: [{ text: input.system }] })
   assert.equal('generationConfig' in bodyOf('gemini', input, { apiKey: 'k', model: 'm' }), false)
+})
+
+test('PDFs go before the images, in each provider\'s own shape', () => {
+  const claude = bodyOf('anthropic', { ...input, documents: [pdf], images: [image] }, { apiKey: 'k', model: 'claude-opus-5-5' })
+  assert.deepEqual((claude.messages as { content: unknown }[])[0].content, [
+    { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBE' } },
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } },
+    { type: 'text', text: input.question },
+  ])
+  const gemini = bodyOf('gemini', { ...input, documents: [pdf], images: [image] }, { apiKey: 'k', model: 'gemini-3-flash' })
+  assert.deepEqual((gemini.contents as { parts: unknown }[])[0].parts, [
+    { inline_data: { mime_type: 'application/pdf', data: 'JVBE' } },
+    { inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } },
+    { text: input.question },
+  ])
+  const openai = bodyOf('openai', { ...input, documents: [pdf, { mediaType: 'application/pdf', data: 'QUJD' }] }, { apiKey: 'k', model: 'gpt-5.1' })
+  assert.deepEqual((openai.messages as { content: unknown }[])[1].content, [
+    { type: 'text', text: input.question },
+    { type: 'file', file: { filename: 'ticket.pdf', file_data: 'data:application/pdf;base64,JVBE' } },
+    { type: 'file', file: { filename: 'documento.pdf', file_data: 'data:application/pdf;base64,QUJD' } },
+  ])
+  // Only a PDF, no image: still a list of parts.
+  const onlyPdf = bodyOf('anthropic', { ...input, documents: [pdf] }, { apiKey: 'k', model: 'claude-opus-5-5' })
+  assert.equal(((onlyPdf.messages as { content: unknown[] }[])[0].content).length, 2)
 })
 
 test('Gemini answers: text, safety block, cut and empty', () => {

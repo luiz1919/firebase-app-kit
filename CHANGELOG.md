@@ -8,7 +8,16 @@ Versions up to v0.11.0 were written afterwards from the tags, the commits and th
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+
+- `askAi` reads PDFs: `AskInput.documents` (`AiDocument`: `{ mediaType: 'application/pdf', data,
+  name? }`), sent before the images in each provider's own shape (Claude `document` block, Gemini
+  `inline_data`, OpenAI `file` part). For digital receipts and invoices, read as they are instead
+  of a photo of them.
+
+### Upgrade
+
+- Nothing to change: `documents` is optional and requests without it are the same as before.
 
 ## [v0.23.0] - 2026-12-09
 

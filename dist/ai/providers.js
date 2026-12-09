@@ -96,9 +96,12 @@ function anthropicHeaders(apiKey, fallback) {
 }
 export function buildAnthropicRequest(input, options) {
     const fallback = Boolean(options.fallback) && ANTHROPIC_FALLBACK_MODELS.includes(options.model);
-    const content = input.images?.length
+    const documents = input.documents ?? [];
+    const images = input.images ?? [];
+    const content = documents.length || images.length
         ? [
-            ...input.images.map((image) => ({ type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } })),
+            ...documents.map((document) => ({ type: 'document', source: { type: 'base64', media_type: document.mediaType, data: document.data } })),
+            ...images.map((image) => ({ type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } })),
             { type: 'text', text: input.question },
         ]
         : input.question;
@@ -150,7 +153,7 @@ export function buildGeminiRequest(input, options) {
         contents: [{
                 role: 'user',
                 parts: [
-                    ...(input.images ?? []).map((image) => ({ inline_data: { mime_type: image.mediaType, data: image.data } })),
+                    ...[...(input.documents ?? []), ...(input.images ?? [])].map((file) => ({ inline_data: { mime_type: file.mediaType, data: file.data } })),
                     { text: input.question },
                 ],
             }],
@@ -174,10 +177,13 @@ export function readGeminiResponse(body, options) {
 // --- OpenAI -------------------------------------------------------------------------------------
 const OPENAI_URL = 'https://api.openai.com/v1';
 export function buildOpenAiRequest(input, options) {
-    const content = input.images?.length
+    const documents = input.documents ?? [];
+    const images = input.images ?? [];
+    const content = documents.length || images.length
         ? [
             { type: 'text', text: input.question },
-            ...input.images.map((image) => ({ type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } })),
+            ...documents.map((document) => ({ type: 'file', file: { filename: document.name || 'documento.pdf', file_data: `data:${document.mediaType};base64,${document.data}` } })),
+            ...images.map((image) => ({ type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } })),
         ]
         : input.question;
     const body = {
