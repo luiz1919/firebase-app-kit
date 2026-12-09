@@ -8,6 +8,10 @@ Versions up to v0.11.0 were written afterwards from the tags, the commits and th
 
 ## Unreleased
 
+_Nothing yet._
+
+## [v0.24.0] - 2026-12-09
+
 ### Added
 
 - `askAi` reads PDFs: `AskInput.documents` (`AiDocument`: `{ mediaType: 'application/pdf', data,
@@ -467,6 +471,7 @@ Versions up to v0.11.0 were written afterwards from the tags, the commits and th
 
 - Never tagged: commit [93c55b4](https://github.com/luiz1919/firebase-app-kit/commit/93c55b4).
 
+[v0.24.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.23.0...v0.24.0
 [v0.23.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.22.1...v0.23.0
 [v0.22.1]: https://github.com/luiz1919/firebase-app-kit/compare/v0.22.0...v0.22.1
 [v0.22.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.21.0...v0.22.0
