@@ -52,3 +52,6 @@ export declare const TrashIcon: ({ size }: {
 export declare const SearchIcon: ({ size }: {
     size?: number;
 }) => import("react").JSX.Element;
+export declare const RefreshIcon: ({ size }: {
+    size?: number;
+}) => import("react").JSX.Element;

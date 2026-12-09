@@ -1,9 +1,9 @@
 /*
- * firebase-app-kit/ui: styles of AboutButton, LoginForm, SearchField, SyncStatus, AiSettingsPanel and FeedbackButton.
+ * firebase-app-kit/ui: styles of AboutButton, LoginForm, SearchField, SyncStatus, UpdateButton, AiSettingsPanel and FeedbackButton.
  *
  * Import it once, before the app's own CSS (so the app can override any rule), and theme it with
  * these variables on :root (all optional; the fallbacks are TripPlanner's colors):
- *   --kit-accent          links, chips, primary button, focus ring      (#17685b)
+ *   --kit-accent          links, chips, primary and update buttons, focus ring (#17685b)
  *   --kit-accent-hover    primary button on hover                      (--kit-accent)
  *   --kit-accent-contrast text on the primary button                   (#fff)
  *   --kit-accent-soft     hover background of chips and icon buttons   (#e1efea)
@@ -107,6 +107,20 @@
 .kit-sync-dialog .kit-dialog-heading { margin-bottom: 12px; }
 .kit-sync-text { margin: 0; color: var(--kit-muted, #656f69); font-size: 15px; line-height: 1.5; }
 .kit-sync-dialog .kit-secondary-button { margin-top: 20px; }
+
+/* "Actualizar" (Update): a pill in the app's header while a newer version is published, a round
+   icon like the header's other buttons on phones (the text stays as its accessible name). It spins while the page reloads. */
+.kit-update-button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--kit-accent, #17685b); color: var(--kit-accent-contrast, #fff); font: inherit; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+.kit-update-button:hover:not(:disabled) { background: var(--kit-accent-hover, var(--kit-accent, #17685b)); }
+.kit-update-button:focus-visible { outline: 2px solid var(--kit-accent, #17685b); outline-offset: 3px; }
+.kit-update-button:disabled { cursor: progress; }
+.kit-update-button:disabled .kit-icon { animation: kit-spin 1s linear infinite; }
+@keyframes kit-spin { to { transform: rotate(360deg); } }
+@media (max-width: 480px) {
+  .kit-update-button { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .kit-update-button span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .kit-update-button:disabled .kit-icon { animation: none; } }
 
 /* AI settings panel */
 .kit-ai-list { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }

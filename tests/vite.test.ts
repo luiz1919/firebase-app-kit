@@ -145,11 +145,27 @@ test('with serviceWorker the plugin emits sw.js, and refuses a public/sw.js', ()
   }
 })
 
-test('without serviceWorker the plugin emits nothing', () => {
+test('without serviceWorker the plugin emits no sw.js', () => {
   const hooks = firebaseAppKit() as unknown as PluginHooks
   const emitted: unknown[] = []
   hooks.generateBundle.call({ emitFile: (file) => emitted.push(file) }, {}, { 'assets/index-a.js': {} })
   assert.equal(emitted.length, 0)
+})
+
+test('a build emits version.json with the same version, commit and date as the constants', async () => {
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ version: '1.2.3' }))
+  const plugin = firebaseAppKit()
+  const hooks = plugin as unknown as PluginHooks
+  const emitted: { fileName: string; source: string }[] = []
+  const build = await (plugin.config as unknown as ConfigHook)({ root: dir }, { command: 'build', mode: 'production' })
+  hooks.generateBundle.call({ emitFile: (file) => emitted.push(file) }, {}, { 'assets/index-a.js': {} })
+  assert.deepEqual(emitted.map((file) => file.fileName), ['version.json'])
+  assert.deepEqual(JSON.parse(emitted[0].source), {
+    version: JSON.parse(build.define.__APP_VERSION__),
+    commit: JSON.parse(build.define.__APP_COMMIT__),
+    buildTime: JSON.parse(build.define.__BUILD_TIME__),
+  })
+  assert.equal(JSON.parse(emitted[0].source).version, '1.2.3')
 })
 
 test('the service worker keeps the files of its build loaded later and deletes older ones', async () => {

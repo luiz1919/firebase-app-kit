@@ -10,6 +10,29 @@ Versions up to v0.11.0 were written afterwards from the tags, the commits and th
 
 _Nothing yet._
 
+## [v0.23.0] - 2026-12-09
+
+### Added
+
+- `UpdateButton` in `firebase-app-kit/ui` (styles in `ui.css`, `.kit-update-button`): an
+  "Actualizar" (Update) pill for the app's header that appears while a newer version is published
+  and, when tapped, reloads the page into it (the button is then gone). An app left open on a
+  phone for days now finds out about a release: it looks when the app starts, comes back to the
+  screen or goes online, every 30 minutes while on screen, and when a lazily loaded file of the
+  old build is gone. Development builds never show it.
+- Every build has `/version.json` (version, commit, build date), written by the `firebaseAppKit()`
+  Vite plugin. `useNewVersion(build)` in `firebase-app-kit/react` reads it, and
+  `compareVersions`, `isNewerBuild`, `parseBuildInfo` and `VERSION_FILE` are in `firebase-app-kit/utils`.
+
+### Upgrade
+
+- Nothing is required. To show the button, put `<UpdateButton build={BUILD_INFO} />` in the
+  header, e.g. before `FeedbackButton`. On phones it takes one more 40 px slot: a header whose
+  actions are a grid with a fixed number of columns (`repeat(3, 40px)`) must make room for it,
+  e.g. `grid-template-columns: minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: auto`.
+- The first version that has it can only detect the ones published after it (older builds have
+  no `/version.json`).
+
 ## [v0.22.1] - 2026-12-03
 
 ### Fixed
@@ -435,6 +458,7 @@ _Nothing yet._
 
 - Never tagged: commit [93c55b4](https://github.com/luiz1919/firebase-app-kit/commit/93c55b4).
 
+[v0.23.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.22.1...v0.23.0
 [v0.22.1]: https://github.com/luiz1919/firebase-app-kit/compare/v0.22.0...v0.22.1
 [v0.22.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.21.0...v0.22.0
 [v0.21.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.20.0...v0.21.0

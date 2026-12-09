@@ -9,3 +9,48 @@ export function formatBuildTime(buildTime) {
     const date = new Date(buildTime);
     return Number.isNaN(date.getTime()) ? buildTime : buildTimeFormatter.format(date);
 }
+/**
+ * Path of the published build's BuildInfo (JSON), written by the firebaseAppKit() plugin in every
+ * build, so an open app can tell that a newer version has been deployed.
+ */
+export const VERSION_FILE = '/version.json';
+/**
+ * Compares two "X.Y.Z" versions by their numbers: negative if `a` is older, 0 if equal, positive
+ * if newer. Missing parts count as 0 and anything after a part's digits ("3-beta") is ignored.
+ */
+export function compareVersions(a, b) {
+    const numbers = (version) => version.split('.').map((part) => Number.parseInt(part, 10) || 0);
+    const left = numbers(a);
+    const right = numbers(b);
+    for (let index = 0; index < Math.max(left.length, right.length); index++) {
+        const difference = (left[index] ?? 0) - (right[index] ?? 0);
+        if (difference !== 0)
+            return difference;
+    }
+    return 0;
+}
+/**
+ * The BuildInfo in a version file, or null if it is not one: a missing file is answered with
+ * index.html by the SPA rewrite, and builds made before the file existed have none.
+ */
+export function parseBuildInfo(data) {
+    if (typeof data !== 'object' || data === null)
+        return null;
+    const { version, commit, buildTime } = data;
+    if (typeof version !== 'string' || !version || typeof commit !== 'string' || typeof buildTime !== 'string')
+        return null;
+    return { version, commit, buildTime };
+}
+/**
+ * Whether the published build should replace the running one: a higher version, or the same
+ * version from another commit built later (published again without a new version). A rollback to
+ * an older version does not count, and development builds (no buildTime) never ask to update.
+ */
+export function isNewerBuild(running, published) {
+    if (!running.buildTime)
+        return false;
+    const order = compareVersions(published.version, running.version);
+    if (order !== 0)
+        return order > 0;
+    return published.commit !== running.commit && Date.parse(published.buildTime) > Date.parse(running.buildTime);
+}

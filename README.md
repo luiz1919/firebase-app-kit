@@ -102,7 +102,7 @@ import './index.css'
 ```
 
 ```tsx
-import { AboutButton, AboutPage, LoginForm, SearchField, SyncStatus } from 'firebase-app-kit/ui'
+import { AboutButton, AboutPage, LoginForm, SearchField, SyncStatus, UpdateButton } from 'firebase-app-kit/ui'
 
 // The app passes its build constants: Vite's define is not reliable inside pre-bundled dependencies.
 const build = { version: __APP_VERSION__, commit: __APP_COMMIT__, buildTime: __BUILD_TIME__ }
@@ -127,6 +127,9 @@ const about = {
 <SyncStatus state={syncState} error={error} details={{ offline: 'Text for this app' }} onDismissError={clearError} />
 // details: the app's explanation per state (missing ones use SYNC_DETAILS). In the error state the
 // dialog shows `error`, or else details.error. onDismissError (optional) adds an "Entendido" button.
+
+<UpdateButton build={build} />
+// In the header, next to SyncStatus: nothing until a newer version is published, then "Actualizar".
 ```
 
 - `AboutPage`: "Acerca de" as a screen, reached from the app's "Ajustes" (Settings): back link or
@@ -152,6 +155,19 @@ const about = {
   error state with `onDismissError`, "Entendido". It fits phones (at most 420 px wide, 16 px from
   the edges) and follows the state while open. Escape, the close button or a tap on the backdrop
   close it; a tap inside the dialog never does. Both dialogs share the `kit-dialog` classes.
+- `UpdateButton`: "Actualizar" (Update) pill (accent colour, refresh icon) for the header, shown
+  only while the published build is newer than the running one; its tooltip says which version.
+  On screens up to 480 px wide it is a 40 px round icon like the header's other buttons (the text
+  stays as its accessible name), so it fits a header that already has three icons; a header laid
+  out as a grid with a fixed number of columns needs room for one more.
+  Tapping it reloads the page, which runs the new version (the [service worker](#service-worker)
+  asks the network for pages first), so the button is gone after the reload. Text typed in a form
+  and not saved yet is lost; Firestore keeps its pending writes. Every build has a `/version.json`
+  (written by the Vite plugin, see [New version](#new-version)) and the button reads it when the
+  app starts, comes back to the screen or goes online, every 30 minutes while on screen, and when
+  a lazily loaded file of the old build is gone (`vite:preloadError`). Development builds never
+  show it. Options: `intervalMs`, `url`. The logic alone is `useNewVersion(build)` in
+  `firebase-app-kit/react` (the newer `BuildInfo`, or null).
 - `AiSettingsPanel`: `<AiSettingsPanel settings={aiSettings} actions={aiActions} />`, one card per
   AI provider: save, change or delete the key, "Probar conexión" (Test connection: lists the models
   without spending quota and suggests one), the model, and Claude's fallback checkbox. The app owns
@@ -161,7 +177,7 @@ All classes start with `kit-`. Theme them with these optional variables (fallbac
 
 | Variable | Used for |
 |----------|----------|
-| `--kit-accent` | Links, chips, primary button, focus ring |
+| `--kit-accent` | Links, chips, primary and update buttons, focus ring |
 | `--kit-accent-hover` | Primary button on hover |
 | `--kit-accent-contrast` | Text on the primary button |
 | `--kit-accent-soft` | Hover background of chips and icon buttons |
@@ -395,6 +411,20 @@ firebaseAppKit({
 
 The app registers it itself (only in production, e.g. in `main.tsx`) and must not have a
 `public/sw.js`: the build stops if it finds one.
+
+## New version
+
+Every build also gets `/version.json` (with or without `serviceWorker`), the same values as the
+build constants:
+
+```json
+{"version":"1.6.0","commit":"3be4b6f","buildTime":"2026-12-09T18:20:00.000Z"}
+```
+
+An open app compares it with its own build to show `UpdateButton` (see [UI components](#ui-components)).
+It counts as newer with a higher version (by numbers: 1.10.0 > 1.9.0), or the same version from
+another commit built later; a rollback to an older version does not. The file is requested with
+`cache: 'no-store'` and the service worker leaves it alone, so the answer is always the published one.
 
 ## Deploy
 

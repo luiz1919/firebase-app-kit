@@ -43,6 +43,8 @@ export declare function readFirebaseConfigFile(path: string): Promise<FirebaseWe
  * - __BUILD_TIME__: build date in ISO format; '' in development.
  * - __FIREBASE_CONFIG__: config read from `firebaseConfigFile`, or {}.
  * - __FIREBASE_DEV_CONFIG__: config of the dev project read from `devFirebaseConfigFile`, or {}.
- * With `serviceWorker`, it also emits /sw.js in the build (see serviceWorkerSource).
+ * Every build also gets /version.json with the same version, commit and date (VERSION_FILE), so
+ * an open app can tell that a newer one is published (UpdateButton). With `serviceWorker`, it
+ * also emits /sw.js (see serviceWorkerSource).
  */
 export declare function firebaseAppKit(options?: FirebaseAppKitOptions): Plugin;

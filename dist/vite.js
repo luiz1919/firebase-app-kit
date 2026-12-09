@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { VERSION_FILE } from './utils/build.js';
 /**
  * Source of /sw.js: the shared template with the app's cache name and static files, and the
  * /assets/ files of this build (`buildAssets`), so files loaded later with import() are kept offline.
@@ -143,13 +144,22 @@ function gitCommit(root) {
  * - __BUILD_TIME__: build date in ISO format; '' in development.
  * - __FIREBASE_CONFIG__: config read from `firebaseConfigFile`, or {}.
  * - __FIREBASE_DEV_CONFIG__: config of the dev project read from `devFirebaseConfigFile`, or {}.
- * With `serviceWorker`, it also emits /sw.js in the build (see serviceWorkerSource).
+ * Every build also gets /version.json with the same version, commit and date (VERSION_FILE), so
+ * an open app can tell that a newer one is published (UpdateButton). With `serviceWorker`, it
+ * also emits /sw.js (see serviceWorkerSource).
  */
 export function firebaseAppKit(options = {}) {
+    let published = null;
     return {
         name: 'firebase-app-kit',
         async config(config, { command }) {
             const root = resolve(config.root ?? process.cwd());
+            const build = {
+                version: packageVersion(root),
+                commit: gitCommit(root),
+                buildTime: command === 'build' ? new Date().toISOString() : '',
+            };
+            published = command === 'build' ? build : null;
             const firebaseConfig = options.firebaseConfigFile
                 ? await readFirebaseConfigFile(resolve(root, options.firebaseConfigFile))
                 : {};
@@ -158,9 +168,9 @@ export function firebaseAppKit(options = {}) {
                 : {};
             return {
                 define: {
-                    __APP_VERSION__: JSON.stringify(packageVersion(root)),
-                    __APP_COMMIT__: JSON.stringify(gitCommit(root)),
-                    __BUILD_TIME__: JSON.stringify(command === 'build' ? new Date().toISOString() : ''),
+                    __APP_VERSION__: JSON.stringify(build.version),
+                    __APP_COMMIT__: JSON.stringify(build.commit),
+                    __BUILD_TIME__: JSON.stringify(build.buildTime),
                     __FIREBASE_CONFIG__: JSON.stringify(firebaseConfig),
                     __FIREBASE_DEV_CONFIG__: JSON.stringify(devFirebaseConfig),
                 },
@@ -173,6 +183,8 @@ export function firebaseAppKit(options = {}) {
             }
         },
         generateBundle(_output, bundle) {
+            if (published)
+                this.emitFile({ type: 'asset', fileName: VERSION_FILE.slice(1), source: `${JSON.stringify(published)}\n` });
             if (!options.serviceWorker)
                 return;
             const buildAssets = Object.keys(bundle).filter((name) => name.startsWith('assets/')).sort().map((name) => `/${name}`);

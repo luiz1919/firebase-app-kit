@@ -1,5 +1,5 @@
 // Utilities without dependencies: usable in the browser and in Node tests.
-export { formatBuildTime } from './build.js';
+export { VERSION_FILE, compareVersions, formatBuildTime, isNewerBuild, parseBuildInfo } from './build.js';
 export { EMAIL_DOMAINS, authErrorMessage, canCompleteEmailDomain, completeEmailDomain, hasEmailDomain } from './auth.js';
 export { fileTimestamp, formatDate, todayIso } from './dates.js';
 export { CHUNK_BYTES, chunkCountOf, downloadBlob, fileTypeOf, isTouchDevice, needsNewTap, openFile, readFileBytes, shareOrDownload, } from './files.js';

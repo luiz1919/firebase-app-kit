@@ -1,5 +1,5 @@
 // Utilities without dependencies: usable in the browser and in Node tests.
-export { formatBuildTime } from './build.ts'
+export { VERSION_FILE, compareVersions, formatBuildTime, isNewerBuild, parseBuildInfo } from './build.ts'
 export type { BuildInfo } from './build.ts'
 export { EMAIL_DOMAINS, authErrorMessage, canCompleteEmailDomain, completeEmailDomain, hasEmailDomain } from './auth.ts'
 export { fileTimestamp, formatDate, todayIso } from './dates.ts'
