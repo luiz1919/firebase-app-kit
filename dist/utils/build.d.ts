@@ -29,3 +29,9 @@ export declare function parseBuildInfo(data: unknown): BuildInfo | null;
  * an older version does not count, and development builds (no buildTime) never ask to update.
  */
 export declare function isNewerBuild(running: BuildInfo, published: BuildInfo): boolean;
+/**
+ * The newest of the running version and the published one (null when it could not be read): the
+ * version to suggest when a fix is marked as resolved, since an installed app may still be running
+ * an older version than the one already deployed.
+ */
+export declare function latestVersion(running: string, published: BuildInfo | null): string;

@@ -1,7 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Firestore } from 'firebase/firestore'
 import { deleteFeedback, manageFeedback, markFeedbackReplyRead, readFeedbackDiagnostics, readFeedbackScreenshots } from '../feedback.ts'
+import { fetchPublishedBuild } from '../react/newVersion.ts'
+import { latestVersion } from '../utils/build.ts'
 import type { BuildInfo } from '../utils/build.ts'
 import {
   FEEDBACK_KIND_LABELS, FEEDBACK_LIMITS, FEEDBACK_STATUSES, FEEDBACK_STATUS_LABELS, feedbackAuthorName, feedbackContextEntries,
@@ -205,6 +207,12 @@ function AdminPanel({ db, user, item, appName, build, githubRepo, diagnostics, o
   const [status, setStatus] = useState<FeedbackStatus>(item.status)
   const [reply, setReply] = useState(item.reply)
   const [resolvedVersion, setResolvedVersion] = useState(item.resolvedVersion)
+  // The version suggested for "Resuelto": the latest deployed one, which an installed app that has
+  // not updated yet is not running; this build's until /version.json answers (or if it cannot).
+  const [suggested, setSuggested] = useState(build.version)
+  // Whether the version field still holds the suggestion (not typed by the admin), so a newer one
+  // arriving later can replace it.
+  const suggestionShown = useRef(false)
   const [message, setMessage] = useState('')
   const id = useId()
   const changed = status !== item.status || reply.trim() !== item.reply || resolvedVersion.trim() !== item.resolvedVersion
@@ -212,10 +220,28 @@ function AdminPanel({ db, user, item, appName, build, githubRepo, diagnostics, o
   // Markdown and GitHub issues are for work still to do; the saved status decides, not the menu.
   const pending = item.status !== 'done'
 
+  useEffect(() => {
+    // Development builds are not deployed: their own version is the only one there is.
+    if (!build.buildTime) return
+    let active = true
+    void fetchPublishedBuild().then((published) => {
+      if (!active) return
+      const latest = latestVersion(build.version, published)
+      setSuggested(latest)
+      if (suggestionShown.current) setResolvedVersion(latest)
+    })
+    return () => {
+      active = false
+    }
+  }, [build.version, build.buildTime])
+
   function changeStatus(next: FeedbackStatus) {
     setStatus(next)
-    // "Resuelto" (done) suggests the version being used, which is usually the one with the fix.
-    if (next === 'done' && !resolvedVersion.trim()) setResolvedVersion(build.version)
+    // "Resuelto" (done) suggests the latest available version, which is usually the one with the fix.
+    if (next === 'done' && !resolvedVersion.trim()) {
+      setResolvedVersion(suggested)
+      suggestionShown.current = true
+    }
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -259,7 +285,10 @@ function AdminPanel({ db, user, item, appName, build, githubRepo, diagnostics, o
         {status === 'done' && (
           <div className="kit-field">
             <label htmlFor={`${id}-version`}>Resuelto en la versión</label>
-            <input id={`${id}-version`} className="kit-input" value={resolvedVersion} maxLength={FEEDBACK_LIMITS.version} placeholder={build.version} onChange={(event) => setResolvedVersion(event.target.value)} />
+            <input id={`${id}-version`} className="kit-input" value={resolvedVersion} maxLength={FEEDBACK_LIMITS.version} placeholder={suggested} onChange={(event) => {
+              suggestionShown.current = false
+              setResolvedVersion(event.target.value)
+            }} />
           </div>
         )}
         <div className="kit-field">

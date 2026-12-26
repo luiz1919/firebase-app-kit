@@ -63,3 +63,12 @@ export function isNewerBuild(running: BuildInfo, published: BuildInfo): boolean 
   if (order !== 0) return order > 0
   return published.commit !== running.commit && Date.parse(published.buildTime) > Date.parse(running.buildTime)
 }
+
+/**
+ * The newest of the running version and the published one (null when it could not be read): the
+ * version to suggest when a fix is marked as resolved, since an installed app may still be running
+ * an older version than the one already deployed.
+ */
+export function latestVersion(running: string, published: BuildInfo | null): string {
+  return published && compareVersions(published.version, running) > 0 ? published.version : running
+}

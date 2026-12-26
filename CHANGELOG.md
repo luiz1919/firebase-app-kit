@@ -10,6 +10,25 @@ Versions up to v0.11.0 were written afterwards from the tags, the commits and th
 
 _Nothing yet._
 
+## [v0.25.0] - 2026-12-26
+
+### Changed
+
+- Feedback: marking a comment as "Resuelto" suggests the latest deployed version (read from
+  `/version.json`) instead of the one the admin's device is running, which an installed app that
+  has not updated yet keeps showing. Until the file answers (or offline, or in development) it is
+  still the running version; a version typed by hand is never replaced.
+
+### Added
+
+- `fetchPublishedBuild(url?)` in `firebase-app-kit/react` (the published build's info, or null),
+  now also used by `useNewVersion`, and `latestVersion(running, published)` in
+  `firebase-app-kit/utils`.
+
+### Upgrade
+
+- Nothing to change.
+
 ## [v0.24.0] - 2026-12-09
 
 ### Added
@@ -471,6 +490,7 @@ _Nothing yet._
 
 - Never tagged: commit [93c55b4](https://github.com/luiz1919/firebase-app-kit/commit/93c55b4).
 
+[v0.25.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.24.0...v0.25.0
 [v0.24.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.23.0...v0.24.0
 [v0.23.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.22.1...v0.23.0
 [v0.22.1]: https://github.com/luiz1919/firebase-app-kit/compare/v0.22.0...v0.22.1

@@ -9,6 +9,20 @@ export interface NewVersionOptions {
   intervalMs?: number
 }
 
+/**
+ * The published build's info (VERSION_FILE by default), or null when it cannot be read: offline,
+ * or a build made before the file existed (the SPA rewrite answers with index.html).
+ */
+export async function fetchPublishedBuild(url: string = VERSION_FILE): Promise<BuildInfo | null> {
+  try {
+    // no-store: the browser must not answer with a copy of the file it already has.
+    const response = await fetch(url, { cache: 'no-store' })
+    return response.ok ? parseBuildInfo(await response.json()) : null
+  } catch {
+    return null
+  }
+}
+
 // Coming back to the app several times in a row looks only once a minute.
 const MIN_GAP_MS = 60_000
 
@@ -32,15 +46,10 @@ export function useNewVersion(build: BuildInfo, { url = VERSION_FILE, intervalMs
     const check = async (now = false) => {
       if (!now && Date.now() - last.check < MIN_GAP_MS) return
       last.check = Date.now()
-      try {
-        // no-store: the browser must not answer with a copy of the file it already has.
-        const response = await fetch(url, { cache: 'no-store' })
-        const found = response.ok ? parseBuildInfo(await response.json()) : null
-        if (active && found && isNewerBuild(running, found)) setPublished(found)
-      } catch {
-        // Offline, or the answer is not JSON: the next event looks again.
-        last.check = 0
-      }
+      const found = await fetchPublishedBuild(url)
+      // Offline, or the answer is not JSON: the next event looks again.
+      if (!found) last.check = 0
+      else if (active && isNewerBuild(running, found)) setPublished(found)
     }
     const onScreen = () => {
       if (document.visibilityState === 'visible') void check()

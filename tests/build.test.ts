@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compareVersions, isNewerBuild, parseBuildInfo } from '../src/utils/build.ts'
+import { compareVersions, isNewerBuild, latestVersion, parseBuildInfo } from '../src/utils/build.ts'
 
 const running = { version: '1.4.2', commit: 'aaa1111', buildTime: '2026-12-01T10:00:00.000Z' }
 
@@ -36,4 +36,13 @@ test('parseBuildInfo reads a version file and rejects anything else', () => {
   assert.equal(parseBuildInfo('<!doctype html>'), null)
   assert.equal(parseBuildInfo({ version: '', commit: 'a', buildTime: 'b' }), null)
   assert.equal(parseBuildInfo({ version: '1.0.0', commit: 1, buildTime: 'b' }), null)
+})
+
+test('latestVersion: the published version only when it is newer than the running one', () => {
+  const published = (version: string) => ({ version, commit: 'abc1234', buildTime: '2026-12-26T10:00:00.000Z' })
+  assert.equal(latestVersion('1.10.4', published('1.10.6')), '1.10.6')
+  assert.equal(latestVersion('1.10.4', published('1.10.4')), '1.10.4')
+  // A rollback, or this device already on a version not published yet: the running one.
+  assert.equal(latestVersion('1.10.4', published('1.9.9')), '1.10.4')
+  assert.equal(latestVersion('1.10.4', null), '1.10.4')
 })

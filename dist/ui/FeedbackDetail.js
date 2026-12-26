@@ -1,6 +1,8 @@
 import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { deleteFeedback, manageFeedback, markFeedbackReplyRead, readFeedbackDiagnostics, readFeedbackScreenshots } from '../feedback.js';
+import { fetchPublishedBuild } from '../react/newVersion.js';
+import { latestVersion } from '../utils/build.js';
 import { FEEDBACK_KIND_LABELS, FEEDBACK_LIMITS, FEEDBACK_STATUSES, FEEDBACK_STATUS_LABELS, feedbackAuthorName, feedbackContextEntries, feedbackToMarkdown, formatFeedbackDate, githubIssueUrl, hasUnreadReply, } from '../utils/feedback.js';
 import { FeedbackBadges } from './FeedbackBadges.js';
 import { writeErrorMessage } from './feedbackErrors.js';
@@ -69,17 +71,42 @@ function AdminPanel({ db, user, item, appName, build, githubRepo, diagnostics, o
     const [status, setStatus] = useState(item.status);
     const [reply, setReply] = useState(item.reply);
     const [resolvedVersion, setResolvedVersion] = useState(item.resolvedVersion);
+    // The version suggested for "Resuelto": the latest deployed one, which an installed app that has
+    // not updated yet is not running; this build's until /version.json answers (or if it cannot).
+    const [suggested, setSuggested] = useState(build.version);
+    // Whether the version field still holds the suggestion (not typed by the admin), so a newer one
+    // arriving later can replace it.
+    const suggestionShown = useRef(false);
     const [message, setMessage] = useState('');
     const id = useId();
     const changed = status !== item.status || reply.trim() !== item.reply || resolvedVersion.trim() !== item.resolvedVersion;
     const report = { appName, diagnostics };
     // Markdown and GitHub issues are for work still to do; the saved status decides, not the menu.
     const pending = item.status !== 'done';
+    useEffect(() => {
+        // Development builds are not deployed: their own version is the only one there is.
+        if (!build.buildTime)
+            return;
+        let active = true;
+        void fetchPublishedBuild().then((published) => {
+            if (!active)
+                return;
+            const latest = latestVersion(build.version, published);
+            setSuggested(latest);
+            if (suggestionShown.current)
+                setResolvedVersion(latest);
+        });
+        return () => {
+            active = false;
+        };
+    }, [build.version, build.buildTime]);
     function changeStatus(next) {
         setStatus(next);
-        // "Resuelto" (done) suggests the version being used, which is usually the one with the fix.
-        if (next === 'done' && !resolvedVersion.trim())
-            setResolvedVersion(build.version);
+        // "Resuelto" (done) suggests the latest available version, which is usually the one with the fix.
+        if (next === 'done' && !resolvedVersion.trim()) {
+            setResolvedVersion(suggested);
+            suggestionShown.current = true;
+        }
     }
     function save(event) {
         event.preventDefault();
@@ -109,5 +136,8 @@ function AdminPanel({ db, user, item, appName, build, githubRepo, diagnostics, o
         deleteFeedback(db, item).catch((deleteError) => onWriteError(writeErrorMessage(deleteError, 'eliminar el comentario')));
         onDeleted();
     }
-    return (_jsxs("section", { className: "kit-feedback-admin", "aria-labelledby": `${id}-title`, children: [_jsx("h3", { id: `${id}-title`, children: "Gesti\u00F3n (administrador)" }), _jsxs("form", { className: "kit-feedback-form", onSubmit: save, children: [_jsxs("div", { className: "kit-field", children: [_jsx("label", { htmlFor: `${id}-status`, children: "Estado" }), _jsx("select", { id: `${id}-status`, className: "kit-input", value: status, onChange: (event) => changeStatus(event.target.value), children: FEEDBACK_STATUSES.map((option) => _jsx("option", { value: option, children: FEEDBACK_STATUS_LABELS[option] }, option)) })] }), status === 'done' && (_jsxs("div", { className: "kit-field", children: [_jsx("label", { htmlFor: `${id}-version`, children: "Resuelto en la versi\u00F3n" }), _jsx("input", { id: `${id}-version`, className: "kit-input", value: resolvedVersion, maxLength: FEEDBACK_LIMITS.version, placeholder: build.version, onChange: (event) => setResolvedVersion(event.target.value) })] })), _jsxs("div", { className: "kit-field", children: [_jsxs("label", { htmlFor: `${id}-reply`, children: ["Respuesta ", _jsx("span", { className: "kit-feedback-optional", children: "(la ver\u00E1 todo el mundo; al autor le aparecer\u00E1 como nueva)" })] }), _jsx("textarea", { id: `${id}-reply`, className: "kit-input kit-feedback-textarea", rows: 4, value: reply, maxLength: FEEDBACK_LIMITS.reply, onChange: (event) => setReply(event.target.value) })] }), _jsx("button", { className: "kit-primary-button", type: "submit", disabled: !changed, children: "Guardar" })] }), message && _jsx("p", { className: "kit-notice kit-notice-ok", role: "status", children: message }), _jsxs("div", { className: "kit-actions", children: [pending && _jsxs("button", { className: "kit-secondary-button", type: "button", onClick: () => void copy(), children: [_jsx(CopyIcon, {}), "Copiar como Markdown"] }), pending && githubRepo && (_jsxs("a", { className: "kit-secondary-button", href: githubIssueUrl(githubRepo, item, report), target: "_blank", rel: "noopener noreferrer", children: [_jsx(ExternalLinkIcon, { size: 16 }), "Crear issue en GitHub"] })), _jsxs("button", { className: "kit-link-button kit-link-danger", type: "button", onClick: remove, children: [_jsx(TrashIcon, {}), "Eliminar"] })] })] }));
+    return (_jsxs("section", { className: "kit-feedback-admin", "aria-labelledby": `${id}-title`, children: [_jsx("h3", { id: `${id}-title`, children: "Gesti\u00F3n (administrador)" }), _jsxs("form", { className: "kit-feedback-form", onSubmit: save, children: [_jsxs("div", { className: "kit-field", children: [_jsx("label", { htmlFor: `${id}-status`, children: "Estado" }), _jsx("select", { id: `${id}-status`, className: "kit-input", value: status, onChange: (event) => changeStatus(event.target.value), children: FEEDBACK_STATUSES.map((option) => _jsx("option", { value: option, children: FEEDBACK_STATUS_LABELS[option] }, option)) })] }), status === 'done' && (_jsxs("div", { className: "kit-field", children: [_jsx("label", { htmlFor: `${id}-version`, children: "Resuelto en la versi\u00F3n" }), _jsx("input", { id: `${id}-version`, className: "kit-input", value: resolvedVersion, maxLength: FEEDBACK_LIMITS.version, placeholder: suggested, onChange: (event) => {
+                                    suggestionShown.current = false;
+                                    setResolvedVersion(event.target.value);
+                                } })] })), _jsxs("div", { className: "kit-field", children: [_jsxs("label", { htmlFor: `${id}-reply`, children: ["Respuesta ", _jsx("span", { className: "kit-feedback-optional", children: "(la ver\u00E1 todo el mundo; al autor le aparecer\u00E1 como nueva)" })] }), _jsx("textarea", { id: `${id}-reply`, className: "kit-input kit-feedback-textarea", rows: 4, value: reply, maxLength: FEEDBACK_LIMITS.reply, onChange: (event) => setReply(event.target.value) })] }), _jsx("button", { className: "kit-primary-button", type: "submit", disabled: !changed, children: "Guardar" })] }), message && _jsx("p", { className: "kit-notice kit-notice-ok", role: "status", children: message }), _jsxs("div", { className: "kit-actions", children: [pending && _jsxs("button", { className: "kit-secondary-button", type: "button", onClick: () => void copy(), children: [_jsx(CopyIcon, {}), "Copiar como Markdown"] }), pending && githubRepo && (_jsxs("a", { className: "kit-secondary-button", href: githubIssueUrl(githubRepo, item, report), target: "_blank", rel: "noopener noreferrer", children: [_jsx(ExternalLinkIcon, { size: 16 }), "Crear issue en GitHub"] })), _jsxs("button", { className: "kit-link-button kit-link-danger", type: "button", onClick: remove, children: [_jsx(TrashIcon, {}), "Eliminar"] })] })] }));
 }
