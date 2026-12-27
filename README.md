@@ -11,7 +11,7 @@ no screens or app-specific data.
 | `firebase-app-kit/react` | Hooks: `useAuthUser(auth)` (session), `useEmailLogin(auth)` (login form), `usePopover()` (panel that closes on an outside tap or Escape), `useOnline()`, `useFeedbackAdmin`, `useFeedbackBadge`, `useFeedbackList` |
 | `firebase-app-kit/ai` | No dependencies (works in Node tests): AI with the user's own key, from the browser (Google Gemini, OpenAI, Anthropic Claude). `askAi`, `listModels`, `parseJsonObject`, `AI_PROVIDERS`, `providerName`, `suggestModel`, `AiError`; settings shape `AiSettings`, `DEFAULT_AI_SETTINGS`, `parseAiSettings`, `activeAi` (see [AI](#ai)) |
 | `firebase-app-kit/ui` | React components: `LoginForm`, `AboutButton`, `SyncStatus`, `AiSettingsPanel`, `FeedbackButton`. Styles in `firebase-app-kit/ui.css`, themed with `--kit-*` CSS variables (see [UI components](#ui-components)) |
-| `firebase-app-kit/utils` | No dependencies (works in Node tests): `authErrorMessage`, `EMAIL_DOMAINS`, `hasEmailDomain`, `canCompleteEmailDomain`, `completeEmailDomain`, `SyncState`, `SYNC_LABELS`, `SYNC_DETAILS`, `syncDetail`, `BuildInfo`, `formatBuildTime`, `todayIso`, `formatDate`, `fileTimestamp`, `fileTypeOf`, `readFileBytes`, `downloadBlob`, `CHUNK_BYTES`, `chunkCountOf`. Generated files: `shareOrDownload`, `openFile`, `needsNewTap`, `isTouchDevice` (browser only when called). Text PDF reports: `PdfDocument`, `wrapPdfText`, `pdfTextWidth`. Images: `imageToJpeg`, `imageToJpegBase64`, `fitWithin` (browser only when called). Feedback: kinds, statuses, `similarFeedback`, `feedbackToMarkdown`, `githubIssueUrl`, `collectFeedbackContext`; error log: `installErrorLog`, `recentErrors` |
+| `firebase-app-kit/utils` | No dependencies (works in Node tests): `authErrorMessage`, `EMAIL_DOMAINS`, `hasEmailDomain`, `canCompleteEmailDomain`, `completeEmailDomain`, `SyncState`, `SYNC_LABELS`, `SYNC_DETAILS`, `syncDetail`, `BuildInfo`, `formatBuildTime`, `todayIso`, `formatDate`, `fileTimestamp`, `fileTypeOf`, `readFileBytes`, `downloadBlob`, `CHUNK_BYTES`, `chunkCountOf`. Generated files: `shareOrDownload`, `openFile`, `needsNewTap`, `isTouchDevice` (browser only when called). PDF reports: `PdfDocument`, `wrapPdfText`, `pdfTextWidth`, `jpegInfo`. Images: `imageToJpeg`, `imageToJpegBase64`, `fitWithin` (browser only when called). Feedback: kinds, statuses, `similarFeedback`, `feedbackToMarkdown`, `githubIssueUrl`, `collectFeedbackContext`; error log: `installErrorLog`, `recentErrors` |
 | `firebase-app-kit/vite` | `firebaseAppKit()` plugin: defines `__APP_VERSION__`, `__APP_COMMIT__`, `__BUILD_TIME__` and `__FIREBASE_CONFIG__`, and can generate the offline service worker (`/sw.js`) |
 | `firebase-app-kit/deploy` | `deploy({ appName, projectId, changelog? })`: the `npm run deploy` flow, optionally updating a changelog. It also checks the kit's Firestore rules blocks (see [Feedback](#feedback)) |
 | `firebase-app-kit/rules-testing` | `feedbackRulesTests(...)`: the kit's Firestore rules tests, run by each app against its own `firestore.rules` |
@@ -252,8 +252,9 @@ try {
 // shareOrDownload(file): mobile Share sheet (Save to Files); desktop download.
 ```
 
-Text-only PDF reports (A4, standard Helvetica, WinAnsi: accents, ñ and €; no dependencies, no
-embedded fonts or images). A cursor moves down the page; pages break on their own:
+PDF reports (A4, standard Helvetica, WinAnsi: accents, ñ and €; no dependencies, no embedded
+fonts) with optional JPEG pictures, embedded as they are. A cursor moves down the page; pages
+break on their own:
 
 ```ts
 import { PdfDocument, wrapPdfText } from 'firebase-app-kit/utils'
@@ -264,6 +265,8 @@ pdf.right('120,00 €', pdf.rightEdge, 10)              // right-aligned, on the
 pdf.rule(8)                                           // light gray line across the page
 for (const text of wrapPdfText(longText, 10, pdf.contentWidth)) pdf.line(text, 10, 14)
 pdf.ensure(blockHeight)                               // new page if the block does not fit
+pdf.image(jpeg, pdf.margin, pdf.y - 36, 36, 36)       // JPEG bytes in a box (x, y bottom-left, w, h); false if unreadable
+pdf.box(pdf.margin, pdf.y - 36, 36, 36)               // light gray box, e.g. where a picture is missing
 pdf.footer('Mi App · Informe 2026')                   // on every page, with "Página N de M"
 const bytes = pdf.toBytes({ title: 'Informe 2026', producer: 'Mi App' })
 ```

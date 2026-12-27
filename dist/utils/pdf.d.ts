@@ -19,6 +19,18 @@ export interface PdfInfo {
 export declare function pdfTextWidth(text: string, size: number, bold?: boolean): number;
 /** Splits a text into lines that fit in `maxWidth` points; keeps existing line breaks. */
 export declare function wrapPdfText(text: string, size: number, maxWidth: number): string[];
+/** What a PDF needs to know of a JPEG to show it, read from its frame header. */
+export interface JpegInfo {
+    width: number;
+    height: number;
+    /** 1 gray, 3 colour (YCbCr/RGB). */
+    components: 1 | 3;
+}
+/**
+ * Size and colours of a JPEG that a PDF can show as it is: baseline or progressive (what browsers
+ * and cameras write), gray or colour. Null for anything else (CMYK, lossless, not a JPEG).
+ */
+export declare function jpegInfo(bytes: Uint8Array): JpegInfo | null;
 /**
  * An A4 document written top to bottom with a vertical cursor: each line moves the cursor down by
  * its `gap` and is written at that height, starting a new page when it does not fit.
@@ -32,6 +44,10 @@ export declare class PdfDocument {
     y: number;
     private readonly pages;
     private ops;
+    /** Each JPEG once, however many times it is drawn: its name in the pages (Im0, Im1...). */
+    private readonly images;
+    /** Names of the JPEGs drawn on each page. */
+    private readonly pageImages;
     constructor({ margin, footerSpace }?: PdfDocumentOptions);
     /** Width between the left and right margins. */
     get contentWidth(): number;
@@ -49,6 +65,14 @@ export declare class PdfDocument {
     right(value: string, rightX: number, size: number, style?: PdfTextStyle): void;
     /** Moves the cursor down `gap` points and draws a light gray line across the page there. */
     rule(gap: number): void;
+    /**
+     * Draws a JPEG stretched into the box whose bottom-left corner is (`x`, `y`), in points (the cursor
+     * does not move: use `y` and `ensure` to place it beside the lines). The same bytes drawn again
+     * are stored once. Returns false, drawing nothing, if `jpegInfo` cannot read them.
+     */
+    image(jpeg: Uint8Array, x: number, y: number, width: number, height: number): boolean;
+    /** Fills a box whose bottom-left corner is (`x`, `y`) with a gray (0 black, 1 white), e.g. where a picture is missing. */
+    box(x: number, y: number, width: number, height: number, gray?: number): void;
     /**
      * Writes a footer on every page: `left` on the left and, on the right, the page number
      * ("Página 1 de 3" unless `right` says otherwise). Call it once, after all the content.

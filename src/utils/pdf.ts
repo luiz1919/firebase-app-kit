@@ -1,6 +1,7 @@
-// Text-only PDF 1.4 documents with no dependencies: the standard Helvetica fonts (no need to embed
-// them) and WinAnsi encoding (accents, ñ and €). Enough for simple A4 reports: lines of text,
-// right-aligned values, horizontal rules, automatic page breaks and a footer on every page.
+// PDF 1.4 documents with no dependencies: the standard Helvetica fonts (no need to embed them) and
+// WinAnsi encoding (accents, ñ and €). Enough for simple A4 reports: lines of text, right-aligned
+// values, horizontal rules, gray boxes, JPEG pictures (embedded as they are: PDF readers decode
+// JPEG themselves), automatic page breaks and a footer on every page.
 
 export interface PdfTextStyle {
   bold?: boolean
@@ -117,6 +118,55 @@ export function wrapPdfText(text: string, size: number, maxWidth: number): strin
   return lines
 }
 
+/** What a PDF needs to know of a JPEG to show it, read from its frame header. */
+export interface JpegInfo {
+  width: number
+  height: number
+  /** 1 gray, 3 colour (YCbCr/RGB). */
+  components: 1 | 3
+}
+
+/**
+ * Size and colours of a JPEG that a PDF can show as it is: baseline or progressive (what browsers
+ * and cameras write), gray or colour. Null for anything else (CMYK, lossless, not a JPEG).
+ */
+export function jpegInfo(bytes: Uint8Array): JpegInfo | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
+  let offset = 2
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 0xff) return null
+    const marker = bytes[offset + 1]
+    // Fill bytes, and markers without a length.
+    if (marker === 0xff) {
+      offset += 1
+      continue
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      offset += 2
+      continue
+    }
+    // Baseline, extended or progressive frame header: precision, height, width, components.
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      if (offset + 9 >= bytes.length) return null
+      const height = (bytes[offset + 5] << 8) | bytes[offset + 6]
+      const width = (bytes[offset + 7] << 8) | bytes[offset + 8]
+      const components = bytes[offset + 9]
+      return width > 0 && height > 0 && (components === 1 || components === 3) ? { width, height, components } : null
+    }
+    // Another kind of frame (lossless, arithmetic), or the image data before any frame header.
+    if ((marker >= 0xc3 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) || marker === 0xda || marker === 0xd9) return null
+    offset += 2 + ((bytes[offset + 2] << 8) | bytes[offset + 3])
+  }
+  return null
+}
+
+/** Bytes as a string of one character each (what the file is written as). */
+function binaryString(bytes: Uint8Array): string {
+  let out = ''
+  for (let start = 0; start < bytes.length; start += 0x8000) out += String.fromCharCode(...bytes.subarray(start, start + 0x8000))
+  return out
+}
+
 function textOp(value: string, x: number, y: number, size: number, { bold, gray }: PdfTextStyle = {}) {
   const color = gray ? '0.4 g' : '0 g'
   return `${color} BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${encodeText(value)}) Tj ET`
@@ -135,6 +185,10 @@ export class PdfDocument {
   y = 0
   private readonly pages: string[][] = []
   private ops: string[] = []
+  /** Each JPEG once, however many times it is drawn: its name in the pages (Im0, Im1...). */
+  private readonly images = new Map<Uint8Array, { name: string; info: JpegInfo }>()
+  /** Names of the JPEGs drawn on each page. */
+  private readonly pageImages: Set<string>[] = []
 
   constructor({ margin = 50, footerSpace = 40 }: PdfDocumentOptions = {}) {
     this.margin = margin
@@ -164,6 +218,7 @@ export class PdfDocument {
   private addPage() {
     this.ops = []
     this.pages.push(this.ops)
+    this.pageImages.push(new Set())
     this.y = this.height - this.margin
   }
 
@@ -193,6 +248,29 @@ export class PdfDocument {
   }
 
   /**
+   * Draws a JPEG stretched into the box whose bottom-left corner is (`x`, `y`), in points (the cursor
+   * does not move: use `y` and `ensure` to place it beside the lines). The same bytes drawn again
+   * are stored once. Returns false, drawing nothing, if `jpegInfo` cannot read them.
+   */
+  image(jpeg: Uint8Array, x: number, y: number, width: number, height: number): boolean {
+    let image = this.images.get(jpeg)
+    if (!image) {
+      const info = jpegInfo(jpeg)
+      if (!info) return false
+      image = { name: `Im${this.images.size}`, info }
+      this.images.set(jpeg, image)
+    }
+    this.pageImages[this.pageImages.length - 1].add(image.name)
+    this.ops.push(`q ${width.toFixed(2)} 0 0 ${height.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /${image.name} Do Q`)
+    return true
+  }
+
+  /** Fills a box whose bottom-left corner is (`x`, `y`) with a gray (0 black, 1 white), e.g. where a picture is missing. */
+  box(x: number, y: number, width: number, height: number, gray = 0.93): void {
+    this.ops.push(`${gray} g ${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)} re f`)
+  }
+
+  /**
    * Writes a footer on every page: `left` on the left and, on the right, the page number
    * ("Página 1 de 3" unless `right` says otherwise). Call it once, after all the content.
    */
@@ -213,17 +291,29 @@ export class PdfDocument {
     objects[2] = `<< /Type /Pages /Kids [${this.pages.map((_, index) => `${pageId(index)} 0 R`).join(' ')}] /Count ${this.pages.length} >>`
     objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'
     objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'
+    // The JPEGs after the pages, each in its own object, as they are (DCTDecode).
+    const imageIds = new Map<string, number>()
+    for (const [bytes, { name, info }] of this.images) {
+      const id = 5 + this.pages.length * 2 + imageIds.size
+      imageIds.set(name, id)
+      objects[id] =
+        `<< /Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} ` +
+        `/ColorSpace /${info.components === 1 ? 'DeviceGray' : 'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\n` +
+        `stream\n${binaryString(bytes)}\nendstream`
+    }
     this.pages.forEach((ops, index) => {
       const content = ops.join('\n')
+      const names = [...this.pageImages[index]]
+      const xObjects = names.length ? ` /XObject << ${names.map((name) => `/${name} ${imageIds.get(name)} 0 R`).join(' ')} >>` : ''
       objects[pageId(index)] =
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.width} ${this.height}] ` +
-        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageId(index) + 1} 0 R >>`
+        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xObjects} >> /Contents ${pageId(index) + 1} 0 R >>`
       objects[pageId(index) + 1] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
     })
     const infoId = objects.length
     objects[infoId] = `<< /Title (${encodeText(title)})${producer ? ` /Producer (${encodeText(producer)})` : ''} >>`
 
-    // Everything is one-byte-per-character text, so the string length is the byte offset.
+    // Everything is one byte per character (text in WinAnsi, JPEGs as they are), so the string length is the byte offset.
     let out = '%PDF-1.4\n%âãÏÓ\n'
     const offsets: number[] = []
     for (let id = 1; id < objects.length; id += 1) {

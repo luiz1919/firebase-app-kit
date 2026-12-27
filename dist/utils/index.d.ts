@@ -4,8 +4,8 @@ export { EMAIL_DOMAINS, authErrorMessage, canCompleteEmailDomain, completeEmailD
 export { fileTimestamp, formatDate, todayIso } from './dates.ts';
 export { CHUNK_BYTES, chunkCountOf, downloadBlob, fileTypeOf, isTouchDevice, needsNewTap, openFile, readFileBytes, shareOrDownload, } from './files.ts';
 export type { FileType } from './files.ts';
-export { PdfDocument, pdfTextWidth, wrapPdfText } from './pdf.ts';
-export type { PdfDocumentOptions, PdfInfo, PdfTextStyle } from './pdf.ts';
+export { PdfDocument, jpegInfo, pdfTextWidth, wrapPdfText } from './pdf.ts';
+export type { JpegInfo, PdfDocumentOptions, PdfInfo, PdfTextStyle } from './pdf.ts';
 export { SYNC_DETAILS, SYNC_LABELS, syncDetail } from './sync.ts';
 export type { SyncState } from './sync.ts';
 export { ERROR_LOG_SIZE, appendErrorEntry, clearErrorLog, describeError, installErrorLog, logError, recentErrors } from './errorLog.ts';

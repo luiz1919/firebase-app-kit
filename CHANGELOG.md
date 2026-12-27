@@ -10,6 +10,21 @@ Versions up to v0.11.0 were written afterwards from the tags, the commits and th
 
 _Nothing yet._
 
+## [v0.26.0] - 2026-12-27
+
+### Added
+
+- `PdfDocument.image(jpeg, x, y, width, height)` draws a JPEG in a PDF: embedded as it is (the
+  reader decodes it), stored once however many times it is drawn, only in the pages that use it.
+  It takes baseline or progressive JPEGs, gray or colour, such as `imageToJpeg` writes; it returns
+  false and draws nothing for anything else. `PdfDocument.box(x, y, width, height, gray?)` fills a
+  gray box (e.g. where a picture is missing). `jpegInfo(bytes)` reads a JPEG's size and colours.
+  First user: gymbro's routine PDFs, with each exercise's photo.
+
+### Upgrade
+
+- Nothing to change: a PDF without pictures is written byte for byte as before.
+
 ## [v0.25.0] - 2026-12-26
 
 ### Changed
@@ -490,6 +505,7 @@ _Nothing yet._
 
 - Never tagged: commit [93c55b4](https://github.com/luiz1919/firebase-app-kit/commit/93c55b4).
 
+[v0.26.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.25.0...v0.26.0
 [v0.25.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.24.0...v0.25.0
 [v0.24.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.23.0...v0.24.0
 [v0.23.0]: https://github.com/luiz1919/firebase-app-kit/compare/v0.22.1...v0.23.0
